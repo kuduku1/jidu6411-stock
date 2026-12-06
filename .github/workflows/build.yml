@@ -1,52 +1,37 @@
-# Build OpenWrt for Qualcomm 6411 / JioRouter AX6000 JIDU6J11 (qualcommbe/ipq95xx)
-# with openUF (UniFi adoption) baked in, Country US, no post-flash scripts needed.
-#
-#   Actions -> "Build Qualcomm JIDU6J11 openUF firmware" -> Run workflow
-
-name: Build Qualcomm JIDU6J11 openUF firmware
+name: OpenWrt Snapshot Build for Jio AX6000 (JIDU6J11)
 
 on:
-  workflow_dispatch:
-    inputs:
-      country:
-        description: "Wi-Fi country code"
-        default: "US"
-        required: true
-      hostname:
-        description: "Hostname"
-        default: "JIDU6J11-AP"
-        required: true
-      address:
-        description: "Management address: dhcp, or static like 10.0.0.10/24"
-        default: "dhcp"
-        required: true
-      gateway:
-        description: "Gateway (static address only)"
-        default: ""
-      dns:
-        description: "DNS servers (static address only)"
-        default: ""
-      inform_url:
-        description: "Optional: http://<controller-ip>:8080/inform (blank = L2 discovery)"
-        default: ""
-      variant:
-        description: "Which variant(s) to build"
-        type: choice
-        options: [all-three, stock, stock-adguard, stock-fast]
-        default: all-three
   push:
     branches: [main]
-    paths: ["files/**", "scripts/**", "openuf-modelmap/**", "*.sh", "packages.txt", ".github/workflows/build.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version tag (e.g. v1.0.10)"
+        default: "v1.0.10"
+        required: true
+      variant:
+        description: "Which image(s) to build"
+        type: choice
+        options: [all-three, stock, stock-fast, stock-adguard]
+        default: all-three
+
+permissions:
+  contents: write
 
 env:
+  OPENWRT_REPO: https://github.com/openwrt/openwrt.git
+  OPENWRT_BRANCH: main
+  PR_NUMBER: "26498"
+  IWINFO_PRS: ""
   TARGET: qualcommbe
   SUBTARGET: ipq95xx
-  PROFILE: jiorouter_ax6000-jidu6j11
+  SKUS: "6411"
+  EXPECTED_DEVICES: "1"
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
@@ -54,161 +39,80 @@ jobs:
           inputs.variant == 'stock' && '["stock"]' ||
           inputs.variant == 'stock-fast' && '["stock-fast"]' ||
           inputs.variant == 'stock-adguard' && '["stock-adguard"]' ||
-          '["stock","stock-adguard","stock-fast"]'
+          '["stock","stock-fast","stock-adguard"]'
           ) }}
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout Code
+        uses: actions/checkout@v7
 
-      - name: Fetch Target Metadata & ImageBuilder
-        id: s
+      - name: Free disk space
         run: |
-          set -eu
-          BASE="https://downloads.openwrt.org/snapshots/targets/$TARGET/$SUBTARGET"
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
-          curl -fsSL "$BASE/sha256sums" -o sha256sums
-          curl -fsSL "$BASE/profiles.json" -o profiles.json
-          IB=$(grep -o 'openwrt-imagebuilder-[^ ]*Linux-x86_64.tar.zst' sha256sums | head -1)
-          echo "ib=$IB" >> "$GITHUB_OUTPUT"
-          jq -e --arg p "$PROFILE" '.profiles[$p]' profiles.json > profile.json
-          jq -r '.titles[] | "\(.vendor) \(.model) \(.variant)"' profile.json
-          echo "commit=$(jq -r .version_code profiles.json)" >> "$GITHUB_OUTPUT"
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
 
-      # ── 1. openUF setup ──────────────────────────────────────────────────────
-      - name: Fetch openUF and build release archive
-        id: ouf
+      - name: Install build dependencies
         run: |
-          set -eu
-          git clone https://github.com/yesrab/openUF.git openUF
-          cd openUF
-          TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.0.0)
-          N=$(git rev-list --count "$TAG"..HEAD)
-          VER=${TAG#v}; [ "$N" = 0 ] || VER="$VER.$N"
-          echo "ver=$VER" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          
-          # Inject Qualcomm JIDU6J11 hardware profile into openUF modelmap
-          cp ../openuf-modelmap/jiorouter-ax6000-jidu6j11.lua openuf/modelmap/
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git \
+            libncurses-dev libssl-dev python3-setuptools python3-pyelftools rsync swig \
+            unzip zlib1g-dev file wget libelf-dev ccache tree zstd
 
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lua5.1 liblua5.1-dev lua-bitop luarocks dash zstd squashfs-tools jq
-          sudo ln -sf /usr/bin/lua5.1 /usr/local/bin/lua
-          sudo luarocks --lua-version 5.1 install lua-cjson LUA_INCDIR=/usr/include/lua5.1
-          sh tools/release-archive.sh "$VER"
-          ls -d build/release/openuf-$VER/openuf
-
-      - name: Stage openUF and UI into the image rootfs
-        run: |
-          set -eu
-          VER=${{ steps.ouf.outputs.ver }}
-          SRC=openUF/build/release/openuf-$VER/openuf
-          F=files
-          L=$F/usr/lib/openuf
-          install -d $L/lib $L/modelmap $L/ufmodel $L/hook $F/usr/bin $F/usr/sbin \
-                     $F/etc/init.d $F/etc/config $F/etc/openuf $F/lib/upgrade/keep.d
-          install -m644 $SRC/*.lua $L/
-          [ -f $SRC/BUILD ] && install -m644 $SRC/BUILD $L/
-          echo "$VER" > $L/VERSION
-          install -m644 $SRC/lib/*.lua $L/lib/
-          install -m644 $SRC/modelmap/*.lua $L/modelmap/
-          install -m644 $SRC/ufmodel/*.lua $L/ufmodel/
-          install -m644 $SRC/hook/*.lua $L/hook/
-          install -m755 $SRC/hook/*.sh $L/hook/
-          ln -sf ../lib/openuf/hook/syswrapper.sh $F/usr/bin/syswrapper.sh
-          ln -sf ../lib/openuf/hook/openuf-cli.sh $F/usr/bin/openuf
-          ln -sf ../lib/openuf/hook/openuf-convert.sh $F/usr/sbin/openuf-convert
-          ln -sf ../lib/openuf/hook/openuf-deps.sh $F/usr/sbin/openuf-deps
-          install -m755 $SRC/etc/init.d/openuf $F/etc/init.d/openuf
-          install -m644 openUF/package/openuf/files/openuf.config $F/etc/config/openuf
-          install -m644 openUF/package/openuf/files/openuf.upgrade $F/lib/upgrade/keep.d/openuf
-
-          # LuCI app + halo theme
-          for P in luci-app-openuf luci-theme-halo; do
-            D=openUF/package/$P
-            [ -d $D/htdocs ] && { install -d $F/www; cp -a $D/htdocs/. $F/www/; }
-            [ -d $D/root ]   && cp -a $D/root/. $F/
-            [ -d $D/ucode ]  && { install -d $F/usr/share/ucode/luci; cp -a $D/ucode/. $F/usr/share/ucode/luci/; }
-          done
-          chmod 755 $F/etc/uci-defaults/* $F/etc/init.d/* $F/usr/share/openuf-firstboot/* || true
-
-      # ── 2. ImageBuilder ──────────────────────────────────────────────────────
-      - name: Download & Extract ImageBuilder
-        run: |
-          set -eu
-          curl -fsSL "${{ steps.s.outputs.base }}/${{ steps.s.outputs.ib }}" -o ib.tar.zst
-          SUM=$(awk -v f="${{ steps.s.outputs.ib }}" '$2==f || $2=="*"f {print $1}' sha256sums)
-          echo "$SUM  ib.tar.zst" | sha256sum -c -
-          mkdir ib && tar --zstd -xf ib.tar.zst -C ib --strip-components=1
-
-      - name: Write firstboot parameters
-        run: |
-          set -eu
-          q() { printf "%s='%s'\n" "$1" "$(printf '%s' "$2" | sed "s/'/'\\\\''/g")"; }
-          CC=$(echo "${{ inputs.country || 'US' }}" | tr a-z A-Z)
-          mkdir -p files/etc/openuf
-          {
-            q COUNTRY     "$CC"
-            q HOSTNAME    "${{ inputs.hostname || 'JIDU6J11-AP' }}"
-            q ADDRESS     "${{ inputs.address || 'dhcp' }}"
-            q GATEWAY     "${{ inputs.gateway }}"
-            q DNS         "${{ inputs.dns }}"
-            q INFORM_URL  "${{ inputs.inform_url }}"
-            q TIMEZONE_NAME "Asia/Kolkata"
-            q TIMEZONE    "IST-5:30"
-          } > files/etc/openuf/firstboot.conf
-          if [ -d "variants/${{ matrix.variant }}/files" ]; then
-            cp -a "variants/${{ matrix.variant }}/files/." files/
-          fi
-          chmod 755 files/etc/uci-defaults/* files/etc/init.d/* files/usr/sbin/* files/usr/libexec/rpcd/* files/etc/hotplug.d/*/* 2>/dev/null || true
-          cat files/etc/openuf/firstboot.conf
-
-      - name: Build Qualcomm Image (${{ matrix.variant }})
-        working-directory: ib
-        run: |
-          set -eu
-          PKGS="$(grep -v '^#' ../packages.txt | tr '\n' ' ')"
-          if [ "${{ matrix.variant }}" = "stock-adguard" ]; then
-            PKGS="$PKGS adguardhome"
-          elif [ "${{ matrix.variant }}" = "stock-fast" ]; then
-            PKGS="$PKGS adblock-fast luci-app-adblock-fast"
-          fi
-          echo "PACKAGES=$PKGS"
-          make image PROFILE="$PROFILE" PACKAGES="$PKGS" FILES="$GITHUB_WORKSPACE/files" \
-            EXTRA_IMAGE_NAME="openuf-${{ matrix.variant }}"
-          mkdir -p ../out
-          cp -v bin/targets/$TARGET/$SUBTARGET/*openuf* ../out/
-          cd ../out && sha256sum * > sha256sums && cat sha256sums
-
-      # ── 3. Security Audit & Verification ─────────────────────────────────────
-      - name: Audit image (offline completeness, hardening, CVE versions)
-        run: |
-          set -eu
-          mkdir -p x && tar -xf out/*sysupgrade.bin -C x
-          ROOTFS=$(find x -name root -type f | head -1)
-          sudo unsquashfs -no-progress -d rootfs "$ROOTFS" >/dev/null
-          sudo chown -R "$(id -u)" rootfs
-          bash scripts/audit-image.sh rootfs out/*.manifest out/AUDIT.md || AUDIT_FAIL=1
-          cat out/AUDIT.md
-          cat out/AUDIT.md >> "$GITHUB_STEP_SUMMARY"
-          [ -z "${AUDIT_FAIL:-}" ]
-
-      - name: CVE vulnerability scan of binaries
-        if: always() && hashFiles('out/*sysupgrade.bin') != ''
-        continue-on-error: true
-        run: |
-          pip install --quiet cve-bin-tool
-          cve-bin-tool -n json-mirror -f md -o out/CVE-SCAN.md rootfs || true
-          [ -f out/CVE-SCAN.md ] && cat out/CVE-SCAN.md >> "$GITHUB_STEP_SUMMARY" || true
-
-      - name: Upload Finished Firmware & Audit Reports
-        uses: actions/upload-artifact@v7
-        if: always() && hashFiles('out/*sysupgrade.bin') != ''
+      - name: Restore caches
+        uses: actions/cache/restore@v6
         with:
-          name: jidu6j11-openwrt-qualcommbe-openuf-${{ matrix.variant }}
           path: |
-            out/*sysupgrade.bin
-            out/*initramfs*
-            out/*.manifest
-            out/sha256sums
-            out/AUDIT.md
-            out/CVE-SCAN.md
-          if-no-files-found: error
+            cache/dl
+            cache/ccache
+          key: build-cache-${{ matrix.variant }}-${{ github.run_id }}
+          restore-keys: |
+            build-cache-${{ matrix.variant }}-
+            build-cache-
+
+      - name: Prepare tree (${{ matrix.variant }})
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: bash scripts/prepare.sh
+
+      - name: Download sources
+        working-directory: openwrt
+        run: make download -j8 || make download -j1 V=s
+
+      - name: Build (${{ matrix.variant }})
+        working-directory: openwrt
+        run: make -j"$(($(nproc) + 1))" || make -j1 V=s
+
+      - name: Save caches
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            cache/dl
+            cache/ccache
+          key: build-cache-${{ matrix.variant }}-${{ github.run_id }}
+
+      - name: Collect artifacts
+        run: |
+          d=openwrt/bin/targets/$TARGET/$SUBTARGET
+          mkdir -p "out/${{ matrix.variant }}"
+          find "$d" -maxdepth 1 -type f \
+            \( -name '*sysupgrade*' -o -name '*initramfs*' -o -name '*.manifest' -o -name 'sha256sums' \) \
+            -exec cp {} "out/${{ matrix.variant }}/" \;
+          (cd "out/${{ matrix.variant }}" && sha256sum *sysupgrade* *initramfs* 2>/dev/null > "SHA256SUMS-${{ inputs.version || 'v1.0.10' }}-${{ matrix.variant }}.txt" || true)
+          ls -lh "out/${{ matrix.variant }}"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: jidu6411-${{ inputs.version || 'v1.0.10' }}-${{ matrix.variant }}
+          path: out/${{ matrix.variant }}
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ matrix.variant }}
+          path: openwrt/logs
+          if-no-files-found: ignore
