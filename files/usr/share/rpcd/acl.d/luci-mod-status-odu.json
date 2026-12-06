@@ -1,0 +1,7 @@
+{
+  "luci-mod-status": {
+    "description": "Grant access to Jio ODU status and controls",
+    "read": { "ubus": { "odu": [ "getStatus", "getControl" ] } },
+    "write": { "ubus": { "odu": [ "setMode", "delSms", "rebootOdu" ] } }
+  }
+}

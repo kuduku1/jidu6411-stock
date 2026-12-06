@@ -1,0 +1,33 @@
+#!/bin/sh
+case "$1" in
+  list)
+    echo '{"getStatus":{},"getControl":{},"setMode":{"mode":"str"},"delSms":{"idx":"str"},"rebootOdu":{}}'
+    ;;
+  call)
+    read -r input
+    case "$2" in
+      getStatus)
+        out=$(uclient-fetch --no-check-certificate -T 3 -qO- "https://192.168.225.1/odu_status.cgi" 2>/dev/null)
+        [ -n "$out" ] && echo "$out" || echo '{"error":"ODU unreachable"}'
+        ;;
+      getControl)
+        out=$(uclient-fetch --no-check-certificate -T 4 -qO- "https://192.168.225.1/odu_ctrl.cgi?action=sms" 2>/dev/null)
+        [ -n "$out" ] && echo "$out" || echo '{"error":"ODU unreachable"}'
+        ;;
+      setMode)
+        m=$(echo "$input" | jsonfilter -e '@.mode' 2>/dev/null)
+        out=$(uclient-fetch --no-check-certificate -T 4 -qO- "https://192.168.225.1/odu_ctrl.cgi?action=set_mode&mode=$m" 2>/dev/null)
+        [ -n "$out" ] && echo "$out" || echo '{"ok":false}'
+        ;;
+      delSms)
+        i=$(echo "$input" | jsonfilter -e '@.idx' 2>/dev/null)
+        out=$(uclient-fetch --no-check-certificate -T 4 -qO- "https://192.168.225.1/odu_ctrl.cgi?action=del_sms&idx=$i" 2>/dev/null)
+        [ -n "$out" ] && echo "$out" || echo '{"ok":false}'
+        ;;
+      rebootOdu)
+        out=$(uclient-fetch --no-check-certificate -T 4 -qO- "https://192.168.225.1/odu_ctrl.cgi?action=reboot" 2>/dev/null)
+        [ -n "$out" ] && echo "$out" || echo '{"ok":false}'
+        ;;
+    esac
+    ;;
+esac

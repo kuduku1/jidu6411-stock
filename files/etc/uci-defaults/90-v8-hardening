@@ -1,0 +1,17 @@
+#!/bin/sh
+# JIDU6J11 v8 (both variants): first-boot defaults.
+#  - LuCI is reachable over HTTPS only (http:// redirects to https://)
+#  - time zone Asia/Kolkata
+#  - root password deliberately empty per user request (set after flash)
+
+uci -q set uhttpd.main.redirect_https='1'
+uci -q commit uhttpd
+
+zone=$(uci -q get system.@system[0].zonename)
+if [ -z "$zone" ] || [ "$zone" = "UTC" ]; then
+	uci -q set system.@system[0].zonename='Asia/Kolkata'
+	uci -q set system.@system[0].timezone='IST-5:30'
+	uci -q commit system
+fi
+
+exit 0

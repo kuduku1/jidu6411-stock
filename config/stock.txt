@@ -1,0 +1,1 @@
+# Variant: stock (pure OpenWrt dnsmasq, no adblock)

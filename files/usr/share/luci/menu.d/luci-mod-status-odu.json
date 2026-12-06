@@ -1,0 +1,8 @@
+{
+  "admin/status/odu": {
+    "title": "Jio ODU",
+    "order": 2,
+    "action": { "type": "view", "path": "status/odu" },
+    "depends": { "acl": [ "luci-mod-status" ] }
+  }
+}
