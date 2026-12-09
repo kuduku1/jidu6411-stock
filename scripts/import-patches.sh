@@ -17,6 +17,7 @@ ALI_BRANCH="${ALI_BRANCH:-jiorouter-jidu6j11-mod}"
 SAHIL_REPO="${SAHIL_REPO:-https://github.com/SahilB69/jidu6j11-openwrt.git}"
 
 : > "$REPORT"
+BASE_SHA_IMPORT=$(git rev-parse HEAD)
 log() { echo "$*" | tee -a "$REPORT"; }
 
 # Paths an imported change may touch.
@@ -63,6 +64,18 @@ if git fetch -q "$ALI_REPO" "$ALI_BRANCH"; then
 		git commit -q -C "$c" --no-verify
 		log "ADD   $short $subj"
 	done
+	# Some of Ali's patch files are literally named like "516-*.patch". OpenWrt's
+	# patch script expands such a name as a wildcard and applies every matching
+	# patch (OpenWrt's own 516-... too), so it gets applied twice and fails.
+	# Rename them: "516-*.patch" -> "516-ali.patch".
+	while IFS= read -r f; do
+		d=$(dirname "$f"); b=$(basename "$f")
+		n="${b//[\*\?\[]/ali}"; k=1
+		while [ -e "$d/$n" ]; do n="${b//[\*\?\[]/ali$k}"; k=$((k + 1)); done
+		git --literal-pathspecs mv -- "$f" "$d/$n" && log "RENAME $f -> $n"
+	done < <(git diff --name-only --diff-filter=A "$BASE_SHA_IMPORT" HEAD | grep -E '[][*?]' || true)
+	git diff --cached --quiet || git commit -q -m "rename wildcard patch names" --no-verify
+
 	# shellcheck disable=SC2086
 	for f in $PPE_FILES; do [ -e "$f" ] && git rm -q "$f" && log "REMOVE (PPE)  $f"; done
 	git diff --cached --quiet || git commit -q -m "drop PPE offload patches" --no-verify
