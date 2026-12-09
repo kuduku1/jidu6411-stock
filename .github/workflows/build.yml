@@ -100,9 +100,50 @@ jobs:
         working-directory: openwrt
         run: make download -j8
 
+      # Host tools + compiler toolchain are the same for every build until
+      # OpenWrt changes them, so they are kept between runs. The key is the
+      # last OpenWrt commit touching tools/, toolchain/ or the host/toolchain
+      # build rules: any change there means a fresh build (exact key only).
+      - name: Tools/toolchain cache key
+        id: tck
+        working-directory: openwrt
+        run: |
+          c=$(git log -1 --format=%h -- tools toolchain include/host-build.mk include/toolchain-build.mk include/host.mk rules.mk)
+          echo "key=toolchain-$TARGET-$SUBTARGET-$c" >> "$GITHUB_OUTPUT"
+
+      - name: Restore tools/toolchain
+        id: tc
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            openwrt/staging_dir/host
+            openwrt/staging_dir/toolchain-*
+            openwrt/build_dir/host
+            openwrt/build_dir/toolchain-*
+          key: ${{ steps.tck.outputs.key }}
+
+      - name: Mark restored tools/toolchain as built
+        if: steps.tc.outputs.cache-hit == 'true'
+        working-directory: openwrt
+        run: |
+          ./scripts/ext-tools.sh --refresh
+          find build_dir/toolchain-* staging_dir/toolchain-*/stamp -type f -empty -print0 | xargs -0 -r touch
+          echo "Using saved tools and toolchain (${{ steps.tck.outputs.key }})"
+
       - name: Build tools and toolchain
         working-directory: openwrt
         run: make tools/install toolchain/install -j"$(($(nproc) + 1))" || make tools/install toolchain/install -j1 V=s
+
+      - name: Save tools/toolchain
+        if: steps.tc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            openwrt/staging_dir/host
+            openwrt/staging_dir/toolchain-*
+            openwrt/build_dir/host
+            openwrt/build_dir/toolchain-*
+          key: ${{ steps.tck.outputs.key }}
 
       - name: Test patches (skip the ones that no longer apply)
         working-directory: openwrt
