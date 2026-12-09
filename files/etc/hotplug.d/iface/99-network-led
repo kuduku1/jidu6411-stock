@@ -1,0 +1,9 @@
+#!/bin/sh
+# Update the network LED at once when any interface goes up or down,
+# instead of waiting for the watchdog's next 2-second check.
+
+case "$ACTION" in
+ifup|ifdown)
+	[ -x /usr/sbin/network-led-watchdog ] && /usr/sbin/network-led-watchdog --once &
+	;;
+esac

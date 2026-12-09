@@ -1,0 +1,94 @@
+http:
+  address: 0.0.0.0:3000
+  session_ttl: 720h
+users: []
+auth_attempts: 5
+block_auth_min: 15
+language: ""
+theme: auto
+dns:
+  bind_hosts:
+    - 127.0.0.1
+  port: 5353
+  upstream_dns:
+    - 1.1.1.1
+    - 9.9.9.9
+  bootstrap_dns:
+    - 1.1.1.1
+    - 9.9.9.9
+  fallback_dns: []
+  upstream_mode: load_balance
+  upstream_timeout: 10s
+  cache_enabled: true
+  cache_size: 4194304
+  cache_optimistic: false
+  ratelimit: 0
+  enable_dnssec: false
+  aaaa_disabled: false
+  use_private_ptr_resolvers: false
+  local_ptr_upstreams: []
+  hostsfile_enabled: false
+  serve_plain_dns: true
+  handle_ddr: true
+tls:
+  enabled: false
+querylog:
+  enabled: true
+  file_enabled: false
+  interval: 6h
+  size_memory: 100
+statistics:
+  enabled: true
+  interval: 24h
+filters:
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt
+    name: HaGeZi Multi PRO
+    id: 1
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt
+    name: HaGeZi Threat Intelligence Mini
+    id: 2
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.mini.txt
+    name: HaGeZi Gambling Mini
+    id: 3
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.tiktok.txt
+    name: 'HaGeZi Native Tracker: TikTok'
+    id: 4
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.huawei.txt
+    name: 'HaGeZi Native Tracker: Huawei'
+    id: 5
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.roku.txt
+    name: 'HaGeZi Native Tracker: Roku'
+    id: 6
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.vivo.txt
+    name: 'HaGeZi Native Tracker: Vivo'
+    id: 7
+  - enabled: true
+    url: https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/native.xiaomi.txt
+    name: 'HaGeZi Native Tracker: Xiaomi'
+    id: 8
+whitelist_filters: []
+user_rules:
+  - '@@||sonyliv.com^'
+  - '@@||cdn.jsdelivr.net^'
+  - '@@||tampermonkey.net^'
+dhcp:
+  enabled: false
+filtering:
+  filtering_enabled: true
+  protection_enabled: true
+  filters_update_interval: 24
+  blocking_mode: default
+  blocked_response_ttl: 10
+  parental_enabled: false
+  safebrowsing_enabled: false
+  rewrites_enabled: true
+  rewrites: []
+  cache_time: 30
+schema_version: 35

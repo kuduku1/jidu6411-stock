@@ -1,0 +1,12 @@
+#!/bin/sh /etc/rc.common
+# At boot, send LAN DNS through AdGuard Home only if AdGuard Home is enabled.
+
+START=18
+
+boot() {
+	/usr/sbin/adguard sync
+}
+
+start() {
+	/usr/sbin/adguard sync
+}

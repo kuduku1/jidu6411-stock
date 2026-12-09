@@ -1,0 +1,84 @@
+# Packages in every jidu6411-stock build. One per line; "#" starts a comment;
+# a leading "-" removes a package.
+
+# --- Pen drive (swap and cache only) + Disk Manager page to partition/format ---
+kmod-usb-storage
+kmod-usb-storage-uas
+block-mount
+blkid
+e2fsprogs
+dosfstools
+usbutils
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+kmod-nls-utf8
+kmod-nls-cp437
+kmod-nls-iso8859-1
+luci-app-diskman
+
+# --- ksmbd: installed, OFF at first boot ---
+ksmbd-server
+luci-app-ksmbd
+
+# --- Phone USB tethering (Android RNDIS/NCM, iPhone, USB-Ethernet) ---
+kmod-usb-net
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-ncm
+kmod-usb-net-rndis
+kmod-usb-net-rtl8152
+kmod-usb-net-asix-ax88179
+kmod-usb-net-ipheth
+usbmuxd
+usb-modeswitch
+
+# --- USB modems: dongles (covered above) + 5G modules (QMI and MBIM) ---
+kmod-usb-net-qmi-wwan
+uqmi
+luci-proto-qmi
+kmod-usb-net-cdc-mbim
+umbim
+luci-proto-mbim
+kmod-usb-serial
+kmod-usb-serial-option
+kmod-usb-acm
+
+# --- Failover: WAN port first, phone/modem when WAN is down ---
+mwan3
+luci-app-mwan3
+kmod-nf-conntrack-netlink
+kmod-nft-compat
+kmod-ip6tables
+kmod-ipt-ipset
+kmod-ipt-core
+kmod-ipt-conntrack-extra
+kmod-ipt-ipopt
+
+# --- Data use per device ---
+nlbwmon
+luci-app-nlbwmon
+
+# --- IPv6 ---
+luci-proto-ipv6
+
+# --- SQM / CAKE: built in, OFF ---
+kmod-sched-core
+kmod-sched-cake
+kmod-ifb
+tc-tiny
+sqm-scripts
+luci-app-sqm
+
+# --- zram swap and tools (tools use flash only, no RAM unless run) ---
+kmod-zram
+zram-swap
+ca-bundle
+htop
+nano
+curl
+iperf3
+ethtool
+ip-full
+tcpdump-mini
+
+# Left out on purpose: tailscale, wireguard, samba4, miniupnpd (UPnP), ntfs-3g.

@@ -1,0 +1,54 @@
+#!/bin/sh
+# First boot, runs once: IPv6 behind the Jio ODU, backup DNS, phone/modem uplink.
+
+# --- IPv6 from the ODU (3GPP prefix extension) ---
+uci -q set network.wan6.reqaddress='try'
+uci -q set network.wan6.reqprefix='auto'
+uci -q set network.wan6.delegate='1'
+uci -q set network.wan6.extendprefix='1'
+uci -q set network.wan6.ip6assign='64'
+uci -q set network.wan6.norelease='1'
+uci -q set network.lan.ip6assign='64'
+
+# --- Backup DNS: Cloudflare + Quad9 alongside the ODU's DNS ---
+uci -q delete network.wan.dns
+for s in 1.1.1.1 9.9.9.9; do uci -q add_list network.wan.dns="$s"; done
+uci -q delete network.wan6.dns
+for s in 2606:4700:4700::1111 2620:fe::fe; do uci -q add_list network.wan6.dns="$s"; done
+
+# --- Uplinks: WAN port first (metric 10), phone/modem second (metric 20) ---
+# /etc/hotplug.d/net/40-usb-tether sets the device and protocol when one is plugged in.
+uci -q set network.wan.metric='10'
+uci -q set network.tether='interface'
+uci -q set network.tether.proto='dhcp'
+uci -q set network.tether.device='usb0'
+uci -q set network.tether.metric='20'
+uci -q commit network
+
+# --- IPv6 for LAN devices: relay + NDP proxy ---
+# The ODU hands out one /64 and only answers neighbour discovery for the
+# router's own address, so the router relays RA/DHCPv6 and proxies NDP.
+uci -q set dhcp.wan6='dhcp'
+uci -q set dhcp.wan6.interface='wan6'
+uci -q set dhcp.wan6.ignore='1'
+uci -q set dhcp.wan6.master='1'
+uci -q set dhcp.wan6.ra='relay'
+uci -q set dhcp.wan6.dhcpv6='relay'
+uci -q set dhcp.wan6.ndp='relay'
+uci -q set dhcp.lan.ra='hybrid'
+uci -q set dhcp.lan.dhcpv6='hybrid'
+uci -q set dhcp.lan.ndp='hybrid'
+uci -q commit dhcp
+
+# --- Phone/modem uplink is part of the WAN firewall zone (NAT) ---
+z=$(uci -q show firewall | sed -n "s/^firewall\.\([^.=]*\)\.name='wan'\$/\1/p" | head -n1)
+if [ -n "$z" ]; then
+	uci -q del_list firewall."$z".network='tether'
+	uci -q add_list firewall."$z".network='tether'
+	uci -q commit firewall
+fi
+
+# --- Network LED watchdog ---
+/etc/init.d/network-led-watchdog enable 2>/dev/null
+
+exit 0

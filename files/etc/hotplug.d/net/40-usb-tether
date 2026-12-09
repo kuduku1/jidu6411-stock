@@ -1,0 +1,50 @@
+#!/bin/sh
+# Phone or USB modem plugged in: point the "tether" interface at it and bring it up.
+# Detected by USB driver, so the interface name does not matter (usb0, eth1, wwan0...).
+#   Phones / dongles: rndis_host, cdc_ether, cdc_ncm, cdc_eem, ipheth  -> DHCP
+#   5G/4G modules:    qmi_wwan -> QMI,  cdc_mbim -> MBIM  (APN 'jionet'; change in LuCI for other SIMs)
+# mwan3 keeps the WAN port first; this link only carries traffic when WAN is down.
+
+set_dhcp() {
+	uci -q delete network.tether.apn
+	uci -q delete network.tether.pdptype
+	uci -q set network.tether.proto='dhcp'
+	uci -q set network.tether.device="$INTERFACE"
+}
+
+set_modem() { # proto
+	wdm=$(ls "/sys/class/net/$INTERFACE/device/usbmisc" 2>/dev/null | head -n1)
+	[ -n "$wdm" ] || exit 0
+	uci -q set network.tether.proto="$1"
+	uci -q set network.tether.device="/dev/$wdm"
+	[ -n "$(uci -q get network.tether.apn)" ] || uci -q set network.tether.apn='jionet'
+	uci -q set network.tether.pdptype='ipv4'
+}
+
+case "$ACTION" in
+add)
+	drv=$(basename "$(readlink "/sys/class/net/$INTERFACE/device/driver" 2>/dev/null)" 2>/dev/null)
+	before=$(uci -q get network.tether.proto)/$(uci -q get network.tether.device)
+	case "$drv" in
+	rndis_host|cdc_ether|cdc_ncm|cdc_eem|ipheth) set_dhcp ;;
+	qmi_wwan) set_modem qmi ;;
+	cdc_mbim) set_modem mbim ;;
+	*) exit 0 ;;
+	esac
+	after=$(uci -q get network.tether.proto)/$(uci -q get network.tether.device)
+	[ "$before" = "$after" ] || uci -q commit network
+	[ "$before" = "$after" ] || /etc/init.d/network reload
+	ifup tether
+	logger -t usb-tether "tether up on $INTERFACE ($drv, $after)"
+	;;
+remove)
+	dev=$(uci -q get network.tether.device)
+	case "$dev:$INTERFACE" in
+	"$INTERFACE:$INTERFACE"|/dev/cdc-wdm*:wwan*) ;;
+	*) exit 0 ;;
+	esac
+	ifdown tether
+	logger -t usb-tether "tether down ($INTERFACE removed)"
+	;;
+esac
+exit 0

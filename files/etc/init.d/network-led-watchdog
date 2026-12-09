@@ -1,0 +1,13 @@
+#!/bin/sh /etc/rc.common
+# Runs /usr/sbin/network-led-watchdog in the background (RGB network LED).
+
+START=99
+STOP=10
+USE_PROCD=1
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /usr/sbin/network-led-watchdog
+	procd_set_param respawn
+	procd_close_instance
+}

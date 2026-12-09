@@ -1,0 +1,26 @@
+#!/bin/sh
+# Switch or show the mwan3 mode between the ODU (wan) and USB phone tether.
+#   wan-mode failover   WAN first, tether only as backup (default)
+#   wan-mode balance    use WAN and tether at the same time
+#   wan-mode status     show the active mode and both links
+
+set_policy() {
+	uci -q set mwan3.default_rule_v4.use_policy="$1"
+	uci -q commit mwan3
+	/etc/init.d/mwan3 restart
+	echo "Mode set to $1."
+}
+
+case "$1" in
+failover) set_policy failover ;;
+balance|balanced) set_policy balanced ;;
+status)
+	echo "Mode: $(uci -q get mwan3.default_rule_v4.use_policy)"
+	mwan3 interfaces 2>/dev/null | grep -E 'interface (wan|tether) ' || echo "mwan3 is not running."
+	echo "Tether device: $(uci -q get network.tether.device)"
+	;;
+*)
+	echo "Usage: wan-mode failover|balance|status"
+	exit 1
+	;;
+esac

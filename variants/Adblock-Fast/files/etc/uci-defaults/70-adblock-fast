@@ -1,0 +1,42 @@
+#!/bin/sh
+# Variant C: adblock-fast, first boot. Runs once.
+# Ad blocking is OFF at first boot (enabled '0'); turn it on in LuCI when wanted.
+# No DNS hijacking (force_dns '0').
+# Block lists: the owner's 8 HaGeZi lists (wildcard domains format), replacing
+# the package's own example lists.
+
+c=adblock-fast
+[ -f /etc/config/$c ] || exit 0
+
+uci -q set $c.config.enabled='0'
+uci -q set $c.config.force_dns='0'
+
+# Remove the package's example list entries.
+while uci -q get $c.@file_url[0] >/dev/null; do
+	uci -q delete $c.@file_url[0]
+done
+
+add_list() {
+	s=$(uci -q add $c file_url)
+	uci -q set $c."$s".name="$1"
+	uci -q set $c."$s".url="https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/$2-onlydomains.txt"
+	uci -q set $c."$s".action='block'
+	uci -q set $c."$s".enabled='1'
+}
+add_list 'HaGeZi Multi PRO'                 'pro'
+add_list 'HaGeZi Threat Intelligence Mini'  'tif.mini'
+add_list 'HaGeZi Gambling Mini'             'gambling.mini'
+add_list 'HaGeZi Native Tracker: TikTok'    'native.tiktok'
+add_list 'HaGeZi Native Tracker: Huawei'    'native.huawei'
+add_list 'HaGeZi Native Tracker: Roku'      'native.roku'
+add_list 'HaGeZi Native Tracker: Vivo'      'native.vivo'
+add_list 'HaGeZi Native Tracker: Xiaomi'    'native.xiaomi'
+
+# Never block these.
+uci -q delete $c.config.allowed_domain
+for d in sonyliv.com cdn.jsdelivr.net tampermonkey.net; do
+	uci -q add_list $c.config.allowed_domain="$d"
+done
+
+uci -q commit $c
+exit 0

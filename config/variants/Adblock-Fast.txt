@@ -1,0 +1,6 @@
+# Adblock-Fast: adblock-fast, OFF at first boot.
+luci-app-adblock-fast
+gawk
+grep
+sed
+coreutils-sort

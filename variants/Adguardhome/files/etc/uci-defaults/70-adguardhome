@@ -1,0 +1,29 @@
+#!/bin/sh
+# Adguardhome build, first boot. AdGuard Home stays OFF until you turn it on
+# ("adguard on" over SSH, or enable it on its LuCI page and reboot).
+# Its lists and data live on flash (/etc/adguardhome), not in RAM.
+
+[ -f /etc/config/adguardhome ] || exit 0
+
+uci -q set adguardhome.config.config_file='/etc/adguardhome/adguardhome.yaml'
+uci -q set adguardhome.config.work_dir='/etc/adguardhome/data'
+# Soft memory cap (MB) so Go returns memory sooner on this low-RAM board.
+uci -q set adguardhome.config.memlimit='120'
+uci -q commit adguardhome
+
+/etc/init.d/adguardhome disable 2>/dev/null
+/etc/init.d/adguard-dns enable 2>/dev/null
+
+# On this first boot only, the package's boot hook may still start it when the
+# first interface comes up. Stop it for the next 3 minutes unless it was enabled.
+(
+	i=0
+	while [ $i -lt 36 ]; do
+		sleep 5
+		/etc/init.d/adguardhome enabled && exit 0
+		/etc/init.d/adguardhome running && /etc/init.d/adguardhome stop
+		i=$((i + 1))
+	done
+) >/dev/null 2>&1 &
+
+exit 0
