@@ -23,6 +23,15 @@ uci -q set network.tether='interface'
 uci -q set network.tether.proto='dhcp'
 uci -q set network.tether.device='usb0'
 uci -q set network.tether.metric='20'
+# IPv6 over the phone (JIO_IDU_6201/IPV6_FIX_HANDOFF.md section 8): the phone
+# gives one /64 like the ODU, so the router takes an address with DHCPv6 and
+# relays RA/DHCPv6/NDP to the LAN, as for wan6.
+uci -q set network.tether6='interface'
+uci -q set network.tether6.proto='dhcpv6'
+uci -q set network.tether6.device='usb0'
+uci -q set network.tether6.reqaddress='try'
+uci -q set network.tether6.reqprefix='auto'
+uci -q set network.tether6.metric='20'
 uci -q commit network
 
 # --- IPv6 for LAN devices: relay + NDP proxy ---
@@ -35,16 +44,25 @@ uci -q set dhcp.wan6.master='1'
 uci -q set dhcp.wan6.ra='relay'
 uci -q set dhcp.wan6.dhcpv6='relay'
 uci -q set dhcp.wan6.ndp='relay'
+uci -q set dhcp.tether6='dhcp'
+uci -q set dhcp.tether6.interface='tether6'
+uci -q set dhcp.tether6.ignore='1'
+uci -q set dhcp.tether6.master='1'
+uci -q set dhcp.tether6.ra='relay'
+uci -q set dhcp.tether6.dhcpv6='relay'
+uci -q set dhcp.tether6.ndp='relay'
 uci -q set dhcp.lan.ra='hybrid'
 uci -q set dhcp.lan.dhcpv6='hybrid'
 uci -q set dhcp.lan.ndp='hybrid'
 uci -q commit dhcp
 
-# --- Phone/modem uplink is part of the WAN firewall zone (NAT) ---
+# --- Phone/modem uplink (IPv4 and IPv6) is part of the WAN firewall zone ---
 z=$(uci -q show firewall | sed -n "s/^firewall\.\([^.=]*\)\.name='wan'\$/\1/p" | head -n1)
 if [ -n "$z" ]; then
-	uci -q del_list firewall."$z".network='tether'
-	uci -q add_list firewall."$z".network='tether'
+	for n in tether tether6; do
+		uci -q del_list firewall."$z".network="$n"
+		uci -q add_list firewall."$z".network="$n"
+	done
 	uci -q commit firewall
 fi
 
