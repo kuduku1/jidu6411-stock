@@ -7,41 +7,32 @@ ca-bundle
 -wpad-basic-mbedtls
 wpad-mbedtls
 
-# --- USB storage ---
+# --- USB storage (cache/swap & occasional NAS use) ---
 kmod-usb-storage
 kmod-usb-storage-uas
-kmod-usb-storage-extras
 block-mount
 blkid
 e2fsprogs
-fdisk
 dosfstools
-usbutils
 
 # --- Filesystems and charset support for USB drives ---
 kmod-fs-ext4
 kmod-fs-vfat
 kmod-fs-exfat
 kmod-fs-ntfs3
-ntfs-3g
 kmod-nls-utf8
 kmod-nls-cp437
 kmod-nls-iso8859-1
 
-# --- USB network adapters / phone tethering ---
+# --- USB phone tethering (Android & iPhone) ---
 kmod-usb-net-cdc-ether
 kmod-usb-net-cdc-ncm
 kmod-usb-net-rndis
-kmod-usb-net-rtl8152
-kmod-usb-net-asix-ax88179
 kmod-usb-net-ipheth
-kmod-usb-net-huawei-cdc-ncm
-usb-modeswitch
 
-# --- Network, Offloading, Multi-WAN, Conntrack, Iptables, NAS ---
-kmod-wireguard
-kmod-tun
+# --- Network, Offloading, Multi-WAN, Conntrack, Iptables, NAS, Traffic History ---
 kmod-zram
+zram-swap
 kmod-nat46
 464xlat
 luci-proto-ipv6
@@ -62,17 +53,10 @@ luci-app-samba4
 nlbwmon
 luci-app-nlbwmon
 
-# --- Tools & Utilities ---
+# --- Required CLI tools for adblock-fast & mwan3 ---
 gawk
 grep
 sed
 coreutils-sort
-htop
-nano
 curl
-iperf3
-ethtool
 ip-full
-zram-swap
-tcpdump-mini
-usteer
