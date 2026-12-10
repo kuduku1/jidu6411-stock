@@ -99,13 +99,13 @@ jobs:
           find "$d" -maxdepth 1 -type f \
             \( -name '*sysupgrade*' -o -name '*initramfs*' -o -name '*.manifest' -o -name 'sha256sums' \) \
             -exec cp {} "out/${{ matrix.variant }}/" \;
-          (cd "out/${{ matrix.variant }}" && sha256sum *sysupgrade* *initramfs* 2>/dev/null > "SHA256SUMS-${{ inputs.version || 'v1.0.10' }}-${{ matrix.variant }}.txt" || true)
+          (cd "out/${{ matrix.variant }}" && sha256sum *sysupgrade* *initramfs* 2>/dev/null > "SHA256SUMS-${{ inputs.version || 'AG1.0.1' }}-${{ matrix.variant == 'stock-fast' && 'adblock-fast' || matrix.variant }}.txt" || true)
           ls -lh "out/${{ matrix.variant }}"
 
       - name: Upload firmware
         uses: actions/upload-artifact@v7
         with:
-          name: jidu6411-${{ inputs.version || 'v1.0.10' }}-${{ matrix.variant }}
+          name: jidu6411-${{ inputs.version || 'AG1.0.1' }}-${{ matrix.variant == 'stock-fast' && 'adblock-fast' || matrix.variant }}
           path: out/${{ matrix.variant }}
           retention-days: 30
 

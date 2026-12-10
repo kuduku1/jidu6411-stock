@@ -102,16 +102,26 @@ uci -q commit fstab
 # Explicit metrics for mwan3 tracking
 uci -q set network.wan.metric='10'
 
-# Auto-configured Tether interface (usb0 / rndis)
+# Auto-configured Tether interface (usb0 / rndis) + tether6 (IPv6 DHCPv6 relay)
 uci -q set network.tether=interface
 uci -q set network.tether.proto='dhcp'
 uci -q set network.tether.device='usb0'
 uci -q set network.tether.metric='20'
+
+uci -q set network.tether6=interface
+uci -q set network.tether6.proto='dhcpv6'
+uci -q set network.tether6.device='usb0'
+uci -q set network.tether6.reqaddress='try'
+uci -q set network.tether6.reqprefix='auto'
+uci -q set network.tether6.metric='20'
 uci -q commit network
 
-# Attach tether interface to WAN firewall zone
+# Attach tether and tether6 interfaces to WAN firewall zone
 for z in $(uci -q show firewall | sed -n "s/^firewall\.@zone\[\([0-9]*\)\].name='wan'/\1/p"); do
-	uci -q add_list "firewall.@zone[$z].network=tether"
+	for n in tether tether6; do
+		uci -q del_list "firewall.@zone[$z].network=$n"
+		uci -q add_list "firewall.@zone[$z].network=$n"
+	done
 done
 uci -q commit firewall
 
@@ -139,7 +149,7 @@ uci -q commit firewall
 uci -q set uhttpd.main.http_keepalive='0'
 uci -q commit uhttpd
 
-# ── 10. IPv6 3GPP Prefix Extension (Extend upstream /64 prefix from ODU to LAN) ──
+# ── 10. IPv6 3GPP Prefix Extension + Relay (Extend /64 from ODU or USB phone tether to LAN) ──
 uci -q set network.wan6.reqaddress='try'
 uci -q set network.wan6.reqprefix='auto'
 uci -q set network.wan6.delegate='1'
@@ -148,5 +158,26 @@ uci -q set network.wan6.ip6assign='64'
 uci -q set network.wan6.norelease='1'
 uci -q set network.lan.ip6assign='64'
 uci -q commit network
+
+uci -q set dhcp.wan6='dhcp'
+uci -q set dhcp.wan6.interface='wan6'
+uci -q set dhcp.wan6.ignore='1'
+uci -q set dhcp.wan6.master='1'
+uci -q set dhcp.wan6.ra='relay'
+uci -q set dhcp.wan6.dhcpv6='relay'
+uci -q set dhcp.wan6.ndp='relay'
+
+uci -q set dhcp.tether6='dhcp'
+uci -q set dhcp.tether6.interface='tether6'
+uci -q set dhcp.tether6.ignore='1'
+uci -q set dhcp.tether6.master='1'
+uci -q set dhcp.tether6.ra='relay'
+uci -q set dhcp.tether6.dhcpv6='relay'
+uci -q set dhcp.tether6.ndp='relay'
+
+uci -q set dhcp.lan.ra='hybrid'
+uci -q set dhcp.lan.dhcpv6='hybrid'
+uci -q set dhcp.lan.ndp='hybrid'
+uci -q commit dhcp
 
 exit 0
