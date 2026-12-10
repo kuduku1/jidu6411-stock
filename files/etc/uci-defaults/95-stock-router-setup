@@ -142,8 +142,8 @@ uci -q set firewall.@defaults[0].flow_offloading='1'
 uci -q set firewall.@defaults[0].flow_offloading_hw='1'
 uci -q commit firewall
 
-# ── 8. Samba 4 (NAS File Sharing for USB Storage) ──
-[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 enable
+# ── 8. ksmbd (Lightweight In-Kernel SMB3 File Sharing for USB Storage) ──
+[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd enable
 
 # ── 9. uHTTPd Anti-Hang Fix (Zero Keepalive Stalls for Instant LuCI Loading) ──
 uci -q set uhttpd.main.http_keepalive='0'

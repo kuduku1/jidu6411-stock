@@ -48,8 +48,9 @@ kmod-ipt-ipopt
 kmod-ledtrig-timer
 mwan3
 luci-app-mwan3
-samba4-server
-luci-app-samba4
+kmod-fs-ksmbd
+ksmbd-server
+luci-app-ksmbd
 nlbwmon
 luci-app-nlbwmon
 

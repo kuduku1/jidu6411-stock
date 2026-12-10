@@ -1,10 +1,9 @@
-config samba
+config globals
 	option workgroup 'WORKGROUP'
-	option description 'JioRouter AX6000 NAS'
+	option description 'JioRouter AX6000'
 	option interface 'lan'
-	option allow_legacy_protocols 'yes'
 
-config sambashare
+config share
 	option name 'Storage'
 	option path '/mnt'
 	option read_only 'no'
