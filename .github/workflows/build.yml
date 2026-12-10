@@ -2,12 +2,12 @@ name: OpenWrt Snapshot Build for Jio AX6000 (JIDU6J11)
 
 on:
   push:
-    branches: [main]
+    branches: [antigravity]
   workflow_dispatch:
     inputs:
       version:
-        description: "Semantic version tag (e.g. v1.0.10)"
-        default: "v1.0.10"
+        description: "Version number (e.g. 1.0.2)"
+        default: "1.0.2"
         required: true
       variant:
         description: "Which image(s) to build"
@@ -73,7 +73,24 @@ jobs:
       - name: Prepare tree (${{ matrix.variant }})
         env:
           VARIANT: ${{ matrix.variant }}
-        run: bash scripts/prepare.sh
+          RAW_VER: ${{ inputs.version || '1.0.2' }}
+        run: |
+          bash scripts/prepare.sh
+          VER="${RAW_VER#agv}"; VER="${VER#AG}"; VER="${VER#v}"
+          case "$VARIANT" in
+            stock-fast)    BUILD_NAME="Adblock-Fast" ;;
+            stock-adguard) BUILD_NAME="Adguardhome" ;;
+            *)             BUILD_NAME="stock" ;;
+          esac
+          IST_DATE="$(TZ=Asia/Kolkata date +%d%m%y)"
+          IMG_LABEL="agv${VER}-${BUILD_NAME}-${IST_DATE}"
+          echo "IMG_PREFIX=jidu6411-agv${VER}-${BUILD_NAME}" >> "$GITHUB_ENV"
+          echo "IMG_LABEL=${IMG_LABEL}" >> "$GITHUB_ENV"
+          mkdir -p openwrt/files/etc
+          echo "Build: ${IMG_LABEL}" >> openwrt/files/etc/banner
+          sed -i '/^CONFIG_VERSION_NUMBER=/d' openwrt/.config
+          echo "CONFIG_VERSION_NUMBER=\"${IMG_LABEL}\"" >> openwrt/.config
+          make -C openwrt defconfig
 
       - name: Download sources
         working-directory: openwrt
@@ -99,13 +116,16 @@ jobs:
           find "$d" -maxdepth 1 -type f \
             \( -name '*sysupgrade*' -o -name '*initramfs*' -o -name '*.manifest' -o -name 'sha256sums' \) \
             -exec cp {} "out/${{ matrix.variant }}/" \;
-          (cd "out/${{ matrix.variant }}" && sha256sum *sysupgrade* *initramfs* 2>/dev/null > "SHA256SUMS-${{ inputs.version || 'AG1.0.2' }}-${{ matrix.variant == 'stock-fast' && 'adblock-fast' || matrix.variant }}.txt" || true)
+          for f in "out/${{ matrix.variant }}"/*sysupgrade*; do
+            [ -f "$f" ] && mv "$f" "out/${{ matrix.variant }}/${{ env.IMG_PREFIX }}-sysupgrade.bin"
+          done
+          (cd "out/${{ matrix.variant }}" && sha256sum *sysupgrade* *initramfs* 2>/dev/null > "SHA256SUMS-${{ env.IMG_LABEL }}.txt" || true)
           ls -lh "out/${{ matrix.variant }}"
 
       - name: Upload firmware
         uses: actions/upload-artifact@v7
         with:
-          name: jidu6411-${{ inputs.version || 'AG1.0.2' }}-${{ matrix.variant == 'stock-fast' && 'adblock-fast' || matrix.variant }}
+          name: ${{ env.IMG_PREFIX }}
           path: out/${{ matrix.variant }}
           retention-days: 30
 
