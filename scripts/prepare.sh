@@ -52,6 +52,20 @@ else
   echo "No extra patches: plain OpenWrt + PR $PR_NUMBER" > "$ROOT/imports-report.txt"
 fi
 
+# Wi-Fi essentials, always applied (taken from Antigravity's working ROM).
+# cv1.0.1 lacked them and Wi-Fi did not come up.
+echo "::group::Wi-Fi essentials (q6_region, BDFs, ath11k 954/955/971)"
+dtsi="target/linux/qualcommbe/dts/ipq9554-jiorouter-ax6000-jidu6j11.dtsi"
+[ -f "$dtsi" ] || { echo "::error::$dtsi not found"; exit 1; }
+if ! grep -q '&q6_region' "$dtsi"; then
+  printf '\n&q6_region {\n\tstatus = "okay";\n};\n' >> "$dtsi"
+fi
+mkdir -p package/firmware/ipq-wifi/src package/kernel/mac80211/patches/ath11k
+cp -v "$ROOT"/bdf/* package/firmware/ipq-wifi/src/
+cp -v "$ROOT"/patches/wifi/*.patch package/kernel/mac80211/patches/ath11k/
+echo "Wi-Fi: q6_region on, BDFs + ath11k 954/955/971 from patches/wifi" >> "$ROOT/imports-report.txt"
+echo "::endgroup::"
+
 mkdir -p "$ROOT/cache/dl" "$ROOT/cache/ccache"
 ln -sfn "$ROOT/cache/dl" dl
 ln -sfn "$ROOT/cache/ccache" .ccache

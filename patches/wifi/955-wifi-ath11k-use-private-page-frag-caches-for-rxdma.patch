@@ -33,11 +33,22 @@ freed and the IDR is destroyed.
 Tested-on: IPQ8074 hw2.0 WLAN.HK.2.9.0.1-02146-QCAHKSWPL_SILICONZ-1
 Signed-off-by: Mark Ruvald Pedersen <wabsie@gmail.com>
 ---
- (core.c IRQ-disable hunk dropped for this build: upstream 954 now
- disables the IRQs in ath11k_core_reconfigure_on_crash() itself.)
+ drivers/net/wireless/ath/ath11k/core.c  |  2 ++
  drivers/net/wireless/ath/ath11k/dp.h    |  2 ++
  drivers/net/wireless/ath/ath11k/dp_rx.c | 47 ++++++++++++++++++++----
  3 files changed, 45 insertions(+), 8 deletions(-)
+
+--- a/drivers/net/wireless/ath/ath11k/core.c
++++ b/drivers/net/wireless/ath/ath11k/core.c
+@@ -2363,6 +2363,8 @@ static int ath11k_core_reconfigure_on_crash(struct ath11k_base *ab)
+ {
+ 	int ret;
+ 
++	ath11k_hif_irq_disable(ab);
++
+ 	mutex_lock(&ab->core_lock);
+ 	ath11k_thermal_unregister(ab);
+ 	ath11k_dp_pdev_free(ab);
 
 --- a/drivers/net/wireless/ath/ath11k/dp.h
 +++ b/drivers/net/wireless/ath/ath11k/dp.h

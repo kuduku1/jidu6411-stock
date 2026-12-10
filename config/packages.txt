@@ -82,3 +82,9 @@ ip-full
 tcpdump-mini
 
 # Left out on purpose: tailscale, wireguard, samba4, miniupnpd (UPnP), ntfs-3g.
+
+# From Antigravity's working ROM: 464xlat on phone tether, LED blink, flow offload
+464xlat
+kmod-nat46
+kmod-ledtrig-timer
+kmod-nft-offload

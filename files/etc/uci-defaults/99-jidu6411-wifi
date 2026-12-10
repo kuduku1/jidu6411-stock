@@ -1,0 +1,32 @@
+#!/bin/sh
+# Wi-Fi: Panama on both radios, both radios ON.
+#   5 GHz   -> 160 MHz (HE160), channel 36 (same as the working router)
+#   2.4 GHz -> Wi-Fi 6 (HE20)
+# If the radios are not ready yet, exit 1 so OpenWrt runs this again next boot.
+
+kernel_radios=$(ls /sys/class/ieee80211/ 2>/dev/null | wc -l)
+uci_radios=$(uci -q show wireless | grep -c '=wifi-device$')
+if [ "$uci_radios" -lt "$kernel_radios" ] || [ "$uci_radios" -eq 0 ]; then
+	wifi config 2>/dev/null
+	uci_radios=$(uci -q show wireless | grep -c '=wifi-device$')
+fi
+[ "$uci_radios" -gt 0 ] || exit 1
+
+for dev in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p'); do
+	uci -q set wireless."$dev".country='PA'
+	uci -q set wireless."$dev".disabled='0'
+	case "$(uci -q get wireless."$dev".band)" in
+		5g) uci -q set wireless."$dev".htmode='HE160'
+		    uci -q set wireless."$dev".channel='36' ;;
+		2g) uci -q set wireless."$dev".htmode='HE20' ;;
+	esac
+done
+for iface in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+	uci -q set wireless."$iface".disabled='0'
+done
+uci -q commit wireless
+wifi reload 2>/dev/null
+
+# Run again next boot if the kernel still shows more radios than are set up.
+[ "$uci_radios" -ge "$kernel_radios" ] || exit 1
+exit 0
