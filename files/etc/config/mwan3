@@ -1,31 +1,28 @@
 
+# Same as the working router (Antigravity ROM, checked 10 Dec 2026).
 config globals 'globals'
 	option mmx_mask '0x3F00'
 
 # ODU on the WAN port.
 config interface 'wan'
 	option enabled '1'
-	option family 'ipv4'
 	list track_ip '1.1.1.1'
 	list track_ip '8.8.8.8'
-	option track_method 'ping'
 	option reliability '1'
-	option count '1'
+	option count '2'
 	option timeout '2'
 	option interval '5'
 	option down '3'
 	option up '3'
 	option initial_state 'online'
 
-# USB phone tether (usb0 / rndis0, set by /etc/hotplug.d/net/40-usb-tether).
+# Phone / USB modem (device set by /etc/hotplug.d/net/40-usb-tether).
 config interface 'tether'
 	option enabled '1'
-	option family 'ipv4'
 	list track_ip '1.0.0.1'
 	list track_ip '9.9.9.9'
-	option track_method 'ping'
 	option reliability '1'
-	option count '1'
+	option count '2'
 	option timeout '2'
 	option interval '5'
 	option down '3'
@@ -35,6 +32,11 @@ config interface 'tether'
 config member 'wan_m1_w1'
 	option interface 'wan'
 	option metric '1'
+	option weight '1'
+
+config member 'wan_m2_w1'
+	option interface 'wan'
+	option metric '2'
 	option weight '1'
 
 config member 'tether_m1_w1'
@@ -47,19 +49,21 @@ config member 'tether_m2_w1'
 	option metric '2'
 	option weight '1'
 
-# WAN first, tether only when WAN is down (default).
+# WAN first, phone only when WAN is down (default). If neither is marked
+# online, fall back to the normal routing table instead of blocking traffic.
 config policy 'failover'
 	list use_member 'wan_m1_w1'
 	list use_member 'tether_m2_w1'
-	option last_resort 'unreachable'
+	option last_resort 'default'
 
 # Both at once.
 config policy 'balanced'
 	list use_member 'wan_m1_w1'
 	list use_member 'tether_m1_w1'
-	option last_resort 'unreachable'
+	option last_resort 'default'
 
 config rule 'default_rule_v4'
 	option dest_ip '0.0.0.0/0'
-	option family 'ipv4'
+	option proto 'all'
+	option sticky '0'
 	option use_policy 'failover'

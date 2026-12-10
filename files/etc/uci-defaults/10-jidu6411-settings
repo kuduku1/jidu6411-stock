@@ -8,13 +8,13 @@ uci -q set system.@system[0].timezone='IST-5:30'
 uci -q commit system
 
 # Wi-Fi: Panama on both radios, both radios ON.
-#   5 GHz   -> 80 MHz (HE80), auto channel
+#   5 GHz   -> 160 MHz (HE160), auto channel
 #   2.4 GHz -> Wi-Fi 6 (HE20)
 for dev in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p'); do
 	uci -q set wireless."$dev".country='PA'
 	uci -q set wireless."$dev".disabled='0'
 	case "$(uci -q get wireless."$dev".band)" in
-		5g) uci -q set wireless."$dev".htmode='HE80'
+		5g) uci -q set wireless."$dev".htmode='HE160'
 		    uci -q set wireless."$dev".channel='auto' ;;
 		2g) uci -q set wireless."$dev".htmode='HE20' ;;
 	esac

@@ -42,9 +42,15 @@ git rev-parse HEAD > "$ROOT/base-sha"
 } > "$ROOT/build-info.txt"
 echo "::endgroup::"
 
-echo "::group::Import patches (Ali, Sahil, local) with scan"
-REPORT="$ROOT/imports-report.txt" bash "$ROOT/scripts/import-patches.sh"
-echo "::endgroup::"
+# Off by default since cv1.0.1: cv1.0.0 with Ali's 55 changes froze on the
+# router, while Antigravity's ROM on plain OpenWrt works. Turn on only to test.
+if [ "${IMPORT_PATCHES:-false}" = "true" ]; then
+  echo "::group::Import patches (Ali, Sahil, local) with scan"
+  REPORT="$ROOT/imports-report.txt" bash "$ROOT/scripts/import-patches.sh"
+  echo "::endgroup::"
+else
+  echo "No extra patches: plain OpenWrt + PR $PR_NUMBER" > "$ROOT/imports-report.txt"
+fi
 
 mkdir -p "$ROOT/cache/dl" "$ROOT/cache/ccache"
 ln -sfn "$ROOT/cache/dl" dl
