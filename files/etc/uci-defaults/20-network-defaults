@@ -63,8 +63,12 @@ if [ -n "$z" ]; then
 		uci -q del_list firewall."$z".network="$n"
 		uci -q add_list firewall."$z".network="$n"
 	done
-	uci -q commit firewall
 fi
+# Flow offloading on, software + hardware (owner, 10 Dec 2026; also on in the
+# working Antigravity ROM).
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q set firewall.@defaults[0].flow_offloading_hw='1'
+uci -q commit firewall
 
 # --- Network LED watchdog ---
 /etc/init.d/network-led-watchdog enable 2>/dev/null

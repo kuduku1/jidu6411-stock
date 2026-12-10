@@ -1,6 +1,6 @@
 #!/bin/sh
 # First boot, runs once. Everything not set here stays OpenWrt default
-# (no root password, SSID "OpenWrt" with no password, flow offloading off).
+# (no root password, SSID "OpenWrt" with no password).
 
 # Time zone: India.
 uci -q set system.@system[0].zonename='Asia/Kolkata'
