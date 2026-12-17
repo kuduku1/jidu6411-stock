@@ -54,7 +54,7 @@ fi
 
 # Wi-Fi essentials, always applied (taken from Antigravity's working ROM).
 # cv1.0.1 lacked them and Wi-Fi did not come up.
-echo "::group::Wi-Fi essentials (q6_region, BDFs, ath11k 954/955/971)"
+echo "::group::Wi-Fi essentials (q6_region, BDFs, ath11k 957/958/959)"
 dtsi="target/linux/qualcommbe/dts/ipq9554-jiorouter-ax6000-jidu6j11.dtsi"
 [ -f "$dtsi" ] || { echo "::error::$dtsi not found"; exit 1; }
 if ! grep -q '&q6_region' "$dtsi"; then
@@ -63,7 +63,7 @@ fi
 mkdir -p package/firmware/ipq-wifi/src package/kernel/mac80211/patches/ath11k
 cp -v "$ROOT"/bdf/* package/firmware/ipq-wifi/src/
 cp -v "$ROOT"/patches/wifi/*.patch package/kernel/mac80211/patches/ath11k/
-echo "Wi-Fi: q6_region on, BDFs + ath11k 954/955/971 from patches/wifi" >> "$ROOT/imports-report.txt"
+echo "Wi-Fi: q6_region on, BDFs + ath11k 957/958/959 from patches/wifi (Sahil 13-14 Dec)" >> "$ROOT/imports-report.txt"
 echo "::endgroup::"
 
 mkdir -p "$ROOT/cache/dl" "$ROOT/cache/ccache"
